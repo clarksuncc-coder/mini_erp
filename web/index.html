@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mini ERP · 权限沙箱</title>
+  <link rel="stylesheet" href="/ui/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Login -->
+    <section id="view-login" class="login-shell hidden">
+      <div class="login-panel">
+        <p class="brand">Mini ERP</p>
+        <h1>权限沙箱控制台</h1>
+        <p class="sub">登录后按角色查看客户与订单；数据与 API 同源，可供智能体查数。</p>
+        <form id="login-form">
+          <label>
+            用户名
+            <input id="username" name="username" autocomplete="username" value="sales1" required />
+          </label>
+          <label>
+            密码
+            <input id="password" name="password" type="password" autocomplete="current-password" value="sales123" required />
+          </label>
+          <p id="login-error" class="error" role="alert"></p>
+          <button type="submit" class="btn primary">登录</button>
+        </form>
+        <div class="quick-accounts">
+          <span>快速填入</span>
+          <button type="button" data-user="admin" data-pass="admin123">admin</button>
+          <button type="button" data-user="sales1" data-pass="sales123">sales1</button>
+          <button type="button" data-user="sales2" data-pass="sales123">sales2</button>
+          <button type="button" data-user="finance" data-pass="fin123">finance</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- App shell -->
+    <section id="view-app" class="app-shell hidden">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <strong>Mini ERP</strong>
+          <span class="muted">权限沙箱</span>
+        </div>
+        <nav class="tabs" id="nav-tabs">
+          <button type="button" data-tab="overview" class="active">概览</button>
+          <button type="button" data-tab="customers">客户</button>
+          <button type="button" data-tab="orders">订单</button>
+        </nav>
+        <div class="topbar-user">
+          <div id="user-chip" class="user-chip"></div>
+          <button type="button" id="btn-logout" class="btn ghost">退出</button>
+        </div>
+      </header>
+
+      <main class="main">
+        <!-- Overview -->
+        <div id="tab-overview" class="tab-pane">
+          <div class="section-head">
+            <h2>当前身份与数据范围</h2>
+            <p>服务端按 JWT 强制过滤，前端无法升权。</p>
+          </div>
+          <div class="grid-2">
+            <article class="panel">
+              <h3>我 /me</h3>
+              <pre id="me-json" class="code-block"></pre>
+            </article>
+            <article class="panel">
+              <h3>数据范围 /me/data-scope</h3>
+              <pre id="scope-json" class="code-block"></pre>
+            </article>
+          </div>
+          <article class="panel tip">
+            <h3>给智能体用的入口</h3>
+            <ul>
+              <li>API 根：<code id="api-base"></code></li>
+              <li>OpenAPI：<a href="/openapi.json" target="_blank">/openapi.json</a></li>
+              <li>Swagger：<a href="/docs" target="_blank">/docs</a></li>
+              <li>资源元数据：<code>GET /meta/resources</code>（需 Bearer Token）</li>
+            </ul>
+          </article>
+        </div>
+
+        <!-- Customers -->
+        <div id="tab-customers" class="tab-pane hidden">
+          <div class="section-head row">
+            <div>
+              <h2>客户</h2>
+              <p id="customers-summary" class="muted"></p>
+            </div>
+            <button type="button" id="btn-refresh-customers" class="btn">刷新</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>编码</th>
+                  <th>名称</th>
+                  <th>联系人</th>
+                  <th>电话</th>
+                  <th>部门</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="customers-body"></tbody>
+            </table>
+          </div>
+          <article id="customer-detail" class="panel detail hidden">
+            <h3>客户详情</h3>
+            <pre id="customer-detail-json" class="code-block"></pre>
+          </article>
+        </div>
+
+        <!-- Orders -->
+        <div id="tab-orders" class="tab-pane hidden">
+          <div class="section-head row">
+            <div>
+              <h2>订单</h2>
+              <p id="orders-summary" class="muted"></p>
+            </div>
+            <div class="filters">
+              <select id="filter-status">
+                <option value="">全部状态</option>
+                <option value="draft">draft</option>
+                <option value="submitted">submitted</option>
+                <option value="approved">approved</option>
+              </select>
+              <input id="filter-customer" type="number" placeholder="customerId" min="1" />
+              <button type="button" id="btn-refresh-orders" class="btn">查询</button>
+              <button type="button" id="btn-show-create" class="btn primary">新建订单</button>
+            </div>
+          </div>
+
+          <article id="create-order" class="panel detail hidden">
+            <h3>新建订单</h3>
+            <form id="create-order-form" class="form-inline">
+              <label>
+                客户 ID
+                <input id="new-customer-id" type="number" min="1" required />
+              </label>
+              <label>
+                金额
+                <input id="new-amount" type="number" min="0.01" step="0.01" value="1280" required />
+              </label>
+              <label>
+                状态
+                <select id="new-status">
+                  <option value="draft">draft</option>
+                  <option value="submitted">submitted</option>
+                  <option value="approved">approved</option>
+                </select>
+              </label>
+              <button type="submit" class="btn primary">提交</button>
+            </form>
+            <p id="create-order-msg" class="muted"></p>
+          </article>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>单号</th>
+                  <th>客户</th>
+                  <th>状态</th>
+                  <th>金额</th>
+                  <th>部门</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="orders-body"></tbody>
+            </table>
+          </div>
+          <article id="order-detail" class="panel detail hidden">
+            <h3>订单详情</h3>
+            <pre id="order-detail-json" class="code-block"></pre>
+          </article>
+        </div>
+      </main>
+    </section>
+  </div>
+  <script src="/ui/app.js"></script>
+</body>
+</html>
